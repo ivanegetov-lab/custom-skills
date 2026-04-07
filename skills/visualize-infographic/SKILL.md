@@ -117,24 +117,25 @@ cp "node_modules/lucide-static/icons/[name].svg" "icons/[name].svg"
 
 ### How to get icon SVGs
 
-Use the `get-icons.mjs` utility in the custom-skills repo:
+Use the `get-icons.mjs` utility in the Learning Infographic project:
 
 ```bash
 # Get SVG markup for specific icons (cleaned, 20x20, ready to inline)
-node utils/get-icons.mjs wrench target eye users clock
+cd "/Users/ivangetov/Programming Projects/Learning Infographic"
+node get-icons.mjs wrench target eye users clock
 
 # Search for icons by keyword
-node utils/get-icons.mjs --search shield
-node utils/get-icons.mjs --search chart
-node utils/get-icons.mjs --search factory
+node get-icons.mjs --search shield
+node get-icons.mjs --search chart
+node get-icons.mjs --search factory
 
 # Get as JSON map (useful for bulk extraction)
-node utils/get-icons.mjs --json wrench target eye users
+node get-icons.mjs --json wrench target eye users
 ```
 
 **During HTML generation, you MUST:**
 1. Decide which icon names to use for each section (see guide below)
-2. Run `node utils/get-icons.mjs --json [icon1] [icon2] ...` to get all SVG markup at once
+2. Run `node get-icons.mjs --json [icon1] [icon2] ...` to get all SVG markup at once
 3. Inline the SVGs directly into the HTML
 
 ### Icon selection guide — match icons to content keywords:
@@ -165,7 +166,7 @@ node utils/get-icons.mjs --json wrench target eye users
 | process / workflow / system | `git-branch`, `workflow`, `layers`, `network` |
 | comparison / contrast | `columns`, `split`, `diff`, `arrows-left-right` |
 
-Browse all 1,900+ icons: search with `node utils/get-icons.mjs --search <keyword>`
+Browse all 1,900+ icons: search with `node get-icons.mjs --search <keyword>`
 
 ## Steps
 
@@ -813,7 +814,10 @@ cd "/Users/ivangetov/Programming Projects/Learning Infographic" && node export-p
 
 This runs puppeteer headless, waits for Google Fonts to load, and screenshots `#infographic-root` at 2x resolution. The PNG is saved to the `output/` directory.
 
-**IMPORTANT:** If the user's `profile.png` needs to be in the same directory for the footer to render, ensure it exists. The user should place their `profile.png` in the custom-skills repo root directory.
+**IMPORTANT:** If the user's `profile.png` needs to be in the same directory for the footer to render, ensure it exists. Copy from `public/profile.png` in the sibling LinkedIn Infographic project if needed:
+```bash
+cp "/Users/ivangetov/Programming Projects/LinkedIn Infographic/public/profile.png" "/Users/ivangetov/Programming Projects/Learning Infographic/profile.png" 2>/dev/null
+```
 
 After export, show the PNG to the user using the Read tool so they can see the result immediately.
 
