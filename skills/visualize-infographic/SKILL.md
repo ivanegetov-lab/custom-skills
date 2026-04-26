@@ -1,6 +1,6 @@
 ---
 name: visualize-infographic
-description: Generate a branded LinkedIn infographic as a self-contained HTML file. Use when the user wants to create an infographic, visual framework, numbered list, reference guide, or comparison table for LinkedIn. Triggers on requests like "create an infographic", "make a visual for LinkedIn", "turn this into an infographic", "visualize this framework".
+description: Generate a branded LinkedIn infographic as a self-contained HTML file. Use when the user wants to create an infographic, visual framework, numbered list, reference guide, or comparison table for LinkedIn. Triggers on requests like "create an infographic", "make a visual for LinkedIn", "turn this into an infographic", "visualize this framework". For the centerpiece layout hero silhouette, supports two commission paths — a Gemini MD prompt file (manual) or direct codex CLI image-gen (automated). Respects "run codex" / "use codex image gen" to trigger the automated path.
 argument-hint: "[--layout framework-grid|staircase|reference-table|magazine|cheat-sheet|progression|flow-diagram|centerpiece] [--card-style three-section|title-body-tip|numbered-steps|visualized-card] [--visual bar-chart|mockup|config-block|stat-bar|chat-bubble] [--sections what-how-best|why-apply-mistake|what-why-action] [--columns 2|3] [--levels 2-5] [--highlight 'words'] [--subtitle 'text'] [--hero-icon 'name'] [--include-checklist] [--include-hero] [--footer-cta 'text'] <content>"
 allowed-tools: Bash, Read, Write, Glob, Grep, Edit
 ---
@@ -116,9 +116,18 @@ Every card MUST have an icon. Icons are sourced from the **Lucide** icon library
 <img src="../icons/[icon-name].svg" style="position:absolute;top:14px;right:14px;width:56px;height:56px;opacity:0.3;" onerror="this.style.display='none'">
 ```
 
-Icons are **56px × 56px** at **opacity 0.3** (large and visible, like Sanders references). The `onerror` handler hides the icon gracefully if the file doesn't exist.
+Icons are **56px × 56px** at **opacity 0.3** for simple Lucide line-art icons. The `onerror` handler hides the icon gracefully if the file doesn't exist.
 
-**Custom icons:** The user can replace any SVG in the `icons/` folder with their own custom-designed version. The HTML references icons by filename (e.g., `../icons/filter.svg`), so dropping a custom `filter.svg` in the folder automatically replaces it.
+**Custom numbered SVG icons:** When the user provides custom SVGs named `1.svg`, `2.svg`, `3.svg`, etc. (one per card), reference them by number and apply a CSS color filter to tint to brand coral plus higher opacity for better visibility:
+
+```html
+<img src="../icons/[N].svg" style="position:absolute;top:14px;right:14px;width:56px;height:56px;opacity:0.7;filter:brightness(0) saturate(100%) invert(43%) sepia(79%) saturate(600%) hue-rotate(323deg) brightness(103%) contrast(92%);" onerror="this.style.display='none'">
+```
+
+- **Simple Lucide line icons:** `opacity:0.3`, no filter (they render as dark gray by default)
+- **Custom detailed illustrations (filled SVGs):** `opacity:0.7`, coral filter above — the filter converts black fill to `#F06050`
+
+**Custom icons:** The user can drop any SVG into the `icons/` folder and it will be picked up automatically by filename.
 
 **Default icons:** Lucide SVGs are copied to the `icons/` folder as defaults. Run this from project root to populate defaults for any icon:
 ```bash
@@ -313,7 +322,9 @@ Generate a single self-contained HTML file. The file MUST:
 - Numbered steps: use ① ② ③ characters, font-size: `15px`
 - Best practice callout: background `rgba(240,96,80,0.08)`, border-radius: `6px`, padding: `8px 12px`, font-size: `14px`
 - Best practice badge: inline, `9px`, `#F06050` bg
-- Icon in card: positioned top-right corner (`top:14px;right:14px`), `opacity: 0.25`, color: `#5A5A5A`. Size: `56px` for 2-col cards, `42px` for 3-col cards. The very low opacity ensures icons sit behind card titles as a subtle watermark without visual clash.
+- Icon in card: positioned top-right corner (`top:14px;right:14px`). Size: `56px` for 2-col cards, `42px` for 3-col cards. **Opacity and color depend on icon type:**
+  - Lucide line-art icons: `opacity:0.3`, no filter (renders as subtle dark watermark)
+  - Custom filled SVG illustrations (e.g. `1.svg`, `2.svg`): `opacity:0.7` + coral filter: `filter:brightness(0) saturate(100%) invert(43%) sepia(79%) saturate(600%) hue-rotate(323deg) brightness(103%) contrast(92%)`
 
 **FOOTER — compact dark bar (Sanders-style):**
 
@@ -410,7 +421,8 @@ The **8-section pattern `2 + 3 + 2 + 1(wide) + closer`** is the proven best layo
 - Callout text: `13px` (instead of 14px)
 - Card padding: `16px 18px 14px` (instead of 20px 22px 16px)
 - Number badge: `28px` (instead of 32px)
-- Icon: `22px` (instead of 26px)
+- Icon: `42px` (instead of 56px)
+- **Title row padding:** Add `padding-right: 52px` to the number+title flex row — prevents long titles from overlapping the corner icon in narrow 3-column cards
 
 **5. Use the last card as a "closer" — different from the rest.**
 
@@ -1566,6 +1578,19 @@ Radial layout with a large hero silhouette in the center and 6 numbered cards ar
 ```
 
 The `filter:brightness(0)` turns the default Lucide stroke black to make it silhouette-like. If a commissioned PNG is dropped in (`icons/hero-[name].png`), remove the filter.
+
+#### Commissioning the hero silhouette
+
+The default Lucide icon is the placeholder. For a real commissioned silhouette, there are two paths — same pattern as the carousel skill:
+
+- **Path A — Gemini MD file (manual).** Write a single image-prompt for the hero silhouette to `Learning Infographic/icons/hero-[name]-prompt.md` using the style bible at `/Users/igetov/Tools/life-os/config/illustration-style-bible.md`. Tell the user to paste into Gemini and save the PNG to `Learning Infographic/icons/hero-[name].png`. Default when the user says "write the prompt" / "generate Gemini prompt" / nothing specific.
+- **Path B — codex CLI (automated).** Triggered when the user says "run codex" / "use codex image gen" / "commission the hero via codex". Claude writes a single prompt to `/tmp/codex-hero-[name].txt` (preamble + one slide block with absolute save path) and runs:
+  ```bash
+  codex exec --full-auto --skip-git-repo-check - < /tmp/codex-hero-[name].txt
+  ```
+  Save path inside the prompt: `/Users/igetov/Tools/life-os/Learning Infographic/icons/hero-[name].png`. After the run, if the file is opaque, apply the `_key-alpha.py` logic from the carousel skill to key the near-white background to alpha (drop the script next to the PNG, edit the `SLIDES` list to the single hero filename, run, delete the script).
+
+Once the PNG is in place, remove `filter:brightness(0)` from the Centerpiece Hero Template and swap the `src` to `../icons/hero-[name].png`.
 
 ### Centerpiece HTML Skeleton
 
